@@ -168,8 +168,13 @@ function loadClosedTasks(search, sort) {
     params.set('sort', sort);
     params.set('dir', tabPrefs.closed.dir);
     const qs = '?' + params.toString();
+    const url = '/api/tasks/closed' + qs;
 
-    return fetchDeduped('/api/tasks/closed' + qs, undefined, 15000).then(r => r instanceof Response ? r.json().catch(() => null) : r).then(data => {
+    // Сбрасываем possibly устаревшую запись приложенческого кэша (fc:* в localStorage),
+    // чтобы закрытые заявки всегда загружались актуальными с сервера, а не пустым/старым кэшем.
+    cacheDel(url);
+
+    return fetchDeduped(url, undefined, 15000).then(r => r instanceof Response ? r.json().catch(() => null) : r).then(data => {
         if (data && Array.isArray(data.tasks)) tasksClosed = data.tasks;
         filterTasks();
     });
@@ -304,6 +309,13 @@ function updateSapFilterUI() {
     } else {
         badge.classList.add('d-none');
     }
+}
+
+// Заглушка swipe-вкладок (мобильная жестовая прокрутка). Реализация не требуется
+// для базовой работы; нужна только чтобы inline-скрипт в tasks.html не падал на
+// вызове initSwipeTabs() и регистрировал обработчики переключения вкладок.
+function initSwipeTabs() {
+    // intentionally empty
 }
 
 function resetFilters() {

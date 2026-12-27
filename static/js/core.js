@@ -49,7 +49,11 @@ function fetchDeduped(url, options, ttl) {
     _lsCDel(key);
   }
 
-  const p = fetch(url, options).then(r => {
+  // cache: 'no-store' гарантирует, что браузер не будет посылать If-None-Match
+  // и сервер не отдаст 304 с пустым телом (make_etag_response). Application-кэш
+  // (reqCache + localStorage, TTL 15 с) выше по функции продолжает защищать от
+  // лишних запросов к серверу.
+  const p = fetch(url, {...options, cache: 'no-store'}).then(r => {
     inflight.delete(key);
     setServerOnline();
     if (r.status === 401) { window.location.href = '/login'; throw new Error('Session expired'); }
